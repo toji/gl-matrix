@@ -722,6 +722,18 @@ describe("vec3", function() {
         beforeEach(function() { result = vec3.angle(vecA, vecB); });
 
         it("should return the angle", function() { expect(result).toBeEqualish(0.225726); });
+        it("should preserve small angles between nearly parallel vectors", function() {
+            let angle = vec3.angle([3, 0, 0], [2, 2e-8, 0]);
+            expect(Math.abs(angle - 1e-8)).toBeLessThan(1e-15);
+        });
+        it("should preserve small offsets from pi for nearly opposite vectors", function() {
+            let angle = vec3.angle([0, 3, 0], [0, -2, 2e-8]);
+            expect(Math.abs(angle - (Math.PI - 1e-8))).toBeLessThan(1e-15);
+        });
+        it("should return pi / 2 for a zero vector", function() {
+            expect(vec3.angle([0, 0, 0], vecA)).toBe(Math.PI / 2);
+            expect(vec3.angle(vecB, [0, 0, 0])).toBe(Math.PI / 2);
+        });
         it("should not modify vecA", function() { expect(vecA).toBeEqualish([1, 2, 3]); });
         it("should not modify vecB", function() { expect(vecB).toBeEqualish([4, 5, 6]); });
     });

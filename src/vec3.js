@@ -673,9 +673,14 @@ export function angle(a, b) {
     bx = b[0],
     by = b[1],
     bz = b[2],
-    mag = Math.sqrt((ax * ax + ay * ay + az * az) * (bx * bx + by * by + bz * bz)),
-    cosine = mag && dot(a, b) / mag;
-  return Math.acos(Math.min(Math.max(cosine, -1), 1));
+    d = ax * bx + ay * by + az * bz;
+  // Preserve the right angle returned for a zero-length vector.
+  if (d === 0) return Math.PI / 2;
+  // The cross product retains small angles when the cosine rounds to ±1.
+  let x = ay * bz - az * by,
+    y = az * bx - ax * bz,
+    z = ax * by - ay * bx;
+  return Math.atan2(Math.sqrt(x * x + y * y + z * z), d);
 }
 
 /**
