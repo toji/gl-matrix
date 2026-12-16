@@ -443,28 +443,17 @@ export function lerp(out, a, b, t) {
 export function random(out, scale) {
   scale = scale === undefined ? 1.0 : scale;
 
-  // Marsaglia, George. Choosing a Point from the Surface of a
-  // Sphere. Ann. Math. Statist. 43 (1972), no. 2, 645--646.
-  // http://projecteuclid.org/euclid.aoms/1177692644;
-  var v1, v2, v3, v4;
-  var s1, s2;
-  var rand;
+  // Sample a unit quaternion on S^3, splitting squared length between two planes.
+  let u = glMatrix.RANDOM();
+  let theta = 2 * Math.PI * glMatrix.RANDOM();
+  let phi = 2 * Math.PI * glMatrix.RANDOM();
+  let r1 = scale * Math.sqrt(1 - u);
+  let r2 = scale * Math.sqrt(u);
 
-  rand = glMatrix.RANDOM();
-  v1 = rand * 2 - 1;
-  v2 = (4 * glMatrix.RANDOM() - 2) * Math.sqrt(rand * -rand + rand);
-  s1 = v1 * v1 + v2 * v2;
-
-  rand = glMatrix.RANDOM();
-  v3 = rand * 2 - 1;
-  v4 = (4 * glMatrix.RANDOM() - 2) * Math.sqrt(rand * -rand + rand);
-  s2 = v3 * v3 + v4 * v4;
-
-  var d = Math.sqrt((1 - s1) / s2);
-  out[0] = scale * v1;
-  out[1] = scale * v2;
-  out[2] = scale * v3 * d;
-  out[3] = scale * v4 * d;
+  out[0] = r1 * Math.sin(theta);
+  out[1] = r1 * Math.cos(theta);
+  out[2] = r2 * Math.sin(phi);
+  out[3] = r2 * Math.cos(phi);
   return out;
 }
 
