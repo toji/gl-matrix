@@ -414,6 +414,21 @@ describe("vec4", function() {
     });
 
     describe("random", function() {
+        it("should distribute squared length evenly across all four axes", function() {
+            const samples = 20000;
+            const sums = [0, 0, 0, 0];
+            for (let i = 0; i < samples; i++) {
+                vec4.random(out);
+                for (let j = 0; j < 4; j++) {
+                    sums[j] += out[j] * out[j];
+                }
+            }
+            // A uniform unit vector has E[x_i^2] = 1/4 by symmetry.
+            for (const sum of sums) {
+                expect(Math.abs(sum / samples - 0.25) < 0.025).toBe(true);
+            }
+        });
+
         describe("with no scale", function() {
             beforeEach(function() { result = vec4.random(out); });
 
