@@ -51,6 +51,29 @@ function buildMat4Tests() {
             it("should return out", function() { expect(result).toBe(out); });
         });
 
+        describe("fromQuat2", function() {
+            it("should reuse the translation vector across calls", function() {
+                const arrayType = glMatrix.ARRAY_TYPE;
+                let allocations = 0;
+                class CountingArray extends Array {
+                    constructor(length) {
+                        super(length);
+                        allocations++;
+                    }
+                }
+                try {
+                    glMatrix.setMatrixArrayType(CountingArray);
+                    mat4.fromQuat2(out, [0, 0, 0, 1, -1, -2, -3, 0]);
+                    const initial = allocations;
+                    mat4.fromQuat2(out, [0, 0, 0, 1, 0.5, 1, 1.5, 0]);
+                    expect(allocations).toBe(initial);
+                    expect(out).toBeEqualish(matA);
+                } finally {
+                    glMatrix.setMatrixArrayType(arrayType);
+                }
+            });
+        });
+
         describe("identity", function() {
             beforeEach(function() { result = mat4.identity(out); });
             it("should place values into out", function() { expect(result).toBeEqualish(identity); });
