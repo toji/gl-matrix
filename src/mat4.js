@@ -1089,6 +1089,8 @@ export function fromRotationTranslation(out, q, v) {
   return out;
 }
 
+let quat2Translation;
+
 /**
  * Creates a new mat4 from a dual quat.
  *
@@ -1097,7 +1099,10 @@ export function fromRotationTranslation(out, q, v) {
  * @returns {mat4} mat4 receiving operation result
  */
 export function fromQuat2(out, a) {
-  let translation = new glMatrix.ARRAY_TYPE(3);
+  if (!quat2Translation || quat2Translation.constructor !== glMatrix.ARRAY_TYPE) {
+    quat2Translation = new glMatrix.ARRAY_TYPE(3);
+  }
+  const translation = quat2Translation;
   let bx = -a[0],
     by = -a[1],
     bz = -a[2],
