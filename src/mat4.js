@@ -1524,6 +1524,47 @@ export function frustum(out, left, right, bottom, top, near, far) {
 }
 
 /**
+ * Generates a frustum matrix with a normalized device coordinate Z range of [0, 1]
+ * for WebGPU, Vulkan, DirectX and Metal. The bounds can be asymmetric.
+ *
+ * @param {mat4} out mat4 frustum matrix will be written into
+ * @param {number} left Left bound of the frustum
+ * @param {number} right Right bound of the frustum
+ * @param {number} bottom Bottom bound of the frustum
+ * @param {number} top Top bound of the frustum
+ * @param {number} near Near bound of the frustum
+ * @param {?number} [far] Far bound of the frustum. Omit or pass null or Infinity for an infinite far plane.
+ * @returns {mat4} out
+ */
+export function frustumZO(out, left, right, bottom, top, near, far) {
+  const rl = 1 / (right - left);
+  const tb = 1 / (top - bottom);
+  out[0] = near * 2 * rl;
+  out[1] = 0;
+  out[2] = 0;
+  out[3] = 0;
+  out[4] = 0;
+  out[5] = near * 2 * tb;
+  out[6] = 0;
+  out[7] = 0;
+  out[8] = (right + left) * rl;
+  out[9] = (top + bottom) * tb;
+  out[11] = -1;
+  out[12] = 0;
+  out[13] = 0;
+  out[15] = 0;
+  if (far != null && far !== Infinity) {
+    const nf = 1 / (near - far);
+    out[10] = far * nf;
+    out[14] = far * near * nf;
+  } else {
+    out[10] = -1;
+    out[14] = -near;
+  }
+  return out;
+}
+
+/**
  * Generates a perspective projection matrix with the given bounds.
  * The near/far clip planes correspond to a normalized device coordinate Z range of [-1, 1],
  * which matches WebGL/OpenGL's clip volume.
