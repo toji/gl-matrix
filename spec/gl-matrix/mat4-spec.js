@@ -765,6 +765,36 @@ function buildMat4Tests() {
             it("should return out", function() { expect(result).toBe(out); });
         });
 
+        describe("frustumZO", function() {
+            beforeEach(function() {
+                result = mat4.frustumZO(out, -1, 3, -2, 1, 2, 8);
+            });
+
+            it("should return out", function() { expect(result).toBe(out); });
+
+            it("should map the near and far corners of an off-axis frustum to zero and one depth", function() {
+                expect(vec3.transformMat4([], [-1, -2, -2], out)).toBeEqualish([-1, -1, 0]);
+                expect(vec3.transformMat4([], [12, 4, -8], out)).toBeEqualish([1, 1, 1]);
+            });
+
+            it("should match perspectiveZO for a symmetric frustum", function() {
+                mat4.frustumZO(out, -4, 4, -2, 2, 2, 8);
+                expect(out).toBeEqualish(mat4.perspectiveZO(mat4.create(), Math.PI / 2, 2, 2, 8));
+            });
+
+            it("should support an infinite far plane", function() {
+                const expected = [
+                    1, 0, 0, 0,
+                    0, 4/3, 0, 0,
+                    1/2, -1/3, -1, -1,
+                    0, 0, -2, 0
+                ];
+                expect(mat4.frustumZO(out, -1, 3, -2, 1, 2, Infinity)).toBeEqualish(expected);
+                expect(mat4.frustumZO(out, -1, 3, -2, 1, 2, null)).toBeEqualish(expected);
+                expect(mat4.frustumZO(out, -1, 3, -2, 1, 2)).toBeEqualish(expected);
+            });
+        });
+
         describe("perspective", function() {
             let fovy = Math.PI * 0.5;
             beforeEach(function() { result = mat4.perspective(out, fovy, 1, 0, 1); });
