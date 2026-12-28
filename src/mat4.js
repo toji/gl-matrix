@@ -1727,9 +1727,51 @@ export function orthoZO(out, left, right, bottom, top, near, far) {
   return out;
 }
 
+// A subnormal squared length has already lost precision; an infinite one
+// cannot be normalized. Treat both as poorly conditioned, in addition to
+// near-parallel lengths relative to the up vector's magnitude.
+function unstableRightLength(lengthSq, upScale) {
+  const tolerance = glMatrix.EPSILON * upScale;
+  return Number.isFinite(upScale) && (
+    lengthSq < Number.MIN_VALUE / Number.EPSILON ||
+    lengthSq === Infinity ||
+    lengthSq <= tolerance * tolerance
+  );
+}
+
+// Compute a stable right axis only when the original cross product is
+// poorly conditioned. Scale up first to make the tolerance independent of
+// the magnitude of the caller's up vector.
+function nearParallelRight(z0, z1, z2, upx, upy, upz, scale) {
+  let x0 = 0, x1 = 0, x2 = 0;
+  if (scale > 0) {
+    upx /= scale;
+    upy /= scale;
+    upz /= scale;
+    x0 = upy * z2 - upz * z1;
+    x1 = upz * z0 - upx * z2;
+    x2 = upx * z1 - upy * z0;
+  }
+
+  if (Math.hypot(x0, x1, x2) <= 8 * Number.EPSILON) {
+    // At roundoff-level alignment, the roll is numerically undefined.
+    if (Math.abs(z0) > Math.abs(z2)) {
+      return [-z1, z0, 0];
+    }
+    return [0, -z2, z1];
+  }
+
+  // A tiny cross product can retain a significant component along z due
+  // to cancellation. Reproject to recover an orthogonal right axis while
+  // retaining the resolved roll.
+  const dot = x0 * z0 + x1 * z1 + x2 * z2;
+  return [x0 - dot * z0, x1 - dot * z1, x2 - dot * z2];
+}
+
 /**
  * Generates a look-at matrix with the given eye position, focal point, and up axis.
  * If you want a matrix that actually makes an object look at another object, you should use targetTo instead.
+ * When the up axis is numerically parallel to a nonzero viewing direction (or zero), choose an arbitrary roll.
  *
  * @param {mat4} out mat4 frustum matrix will be written into
  * @param {ReadonlyVec3} eye Position of the viewer
@@ -1769,7 +1811,13 @@ export function lookAt(out, eye, center, up) {
   x0 = upy * z2 - upz * z1;
   x1 = upz * z0 - upx * z2;
   x2 = upx * z1 - upy * z0;
-  len = Math.sqrt(x0 * x0 + x1 * x1 + x2 * x2);
+  len = x0 * x0 + x1 * x1 + x2 * x2;
+  const upScale = Math.max(Math.abs(upx), Math.abs(upy), Math.abs(upz));
+  if (unstableRightLength(len, upScale)) {
+    [x0, x1, x2] = nearParallelRight(z0, z1, z2, upx, upy, upz, upScale);
+    len = x0 * x0 + x1 * x1 + x2 * x2;
+  }
+  len = Math.sqrt(len);
   if (!len) {
     x0 = 0;
     x1 = 0;
@@ -1819,6 +1867,7 @@ export function lookAt(out, eye, center, up) {
 
 /**
  * Generates a matrix that makes something look at something else.
+ * When the up axis is numerically parallel to a nonzero viewing direction (or zero), choose an arbitrary roll.
  *
  * @param {mat4} out mat4 frustum matrix will be written into
  * @param {ReadonlyVec3} eye Position of the viewer
@@ -1851,6 +1900,11 @@ export function targetTo(out, eye, target, up) {
     x2 = upx * z1 - upy * z0;
 
   len = x0 * x0 + x1 * x1 + x2 * x2;
+  const upScale = Math.max(Math.abs(upx), Math.abs(upy), Math.abs(upz));
+  if (unstableRightLength(len, upScale) && (z0 || z1 || z2)) {
+    [x0, x1, x2] = nearParallelRight(z0, z1, z2, upx, upy, upz, upScale);
+    len = x0 * x0 + x1 * x1 + x2 * x2;
+  }
   if (len > 0) {
     len = 1 / Math.sqrt(len);
     x0 *= len;
