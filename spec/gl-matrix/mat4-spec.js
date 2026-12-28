@@ -1168,3 +1168,54 @@ function buildMat4Tests() {
 }
 
 describe("mat4", buildMat4Tests());
+
+describe("mat4 parallel up vector (#466)", function() {
+    const cases = [
+        ["looking down", [10, 38, 2], [10, 8, 2], [0, 1, 0]],
+        ["looking up", [10, 8, 2], [10, 38, 2], [0, 1, 0]],
+        ["along X", [3, 1, 2], [-1, 1, 2], [2, 0, 0]],
+        ["along Z", [0, 0, 0], [0, 0, 1], [0, 0, 2]],
+        ["diagonal", [1, 1, 1], [0, 0, 0], [2, 2, 2]],
+        ["non-axial parallel", [0, 0, 0], [1, 3, 5], [1, 3, 5]],
+        ["non-axial anti-parallel", [0, 0, 0], [-8, -7, -6], [8, 7, 6]],
+        ["non-axial scaled parallel", [0, 0, 0], [-8, -7, -6], [-24, -21, -18]],
+        ["zero up", [1, 2, 3], [0, 0, 0], [0, 0, 0]],
+        ["very small parallel up", [0, 0, 0], [1, 3, 5], [1e-200, 3e-200, 5e-200]],
+        ["very large anti-parallel up", [0, 0, 0], [1, 3, 5], [-1e200, -3e200, -5e200]],
+        ["very small nonparallel up", [0, 0, 0], [1, 3, 5], [0, 1e-200, 0]],
+        ["very large nonparallel up", [0, 0, 0], [1, 3, 5], [0, 1e200, 0]],
+        ["subnormal squared right length", [0, 0, 0], [1, 3, 5], [0, 1e-161, 0]],
+        ["overflowed squared right length", [0, 0, 0], [1, 3, 5], [0, 1e155, 0]],
+        ["nearly parallel", [0, 0, 0], [1, 3, 5], [1 + 1e-12, 3, 5]],
+        ["nearly anti-parallel", [0, 0, 0], [1, 3, 5], [-1, -3, -5 + 1e-12]],
+        ["nonparallel up", [10, 38, 2], [10, 8, 2], [0, 0, -1]]
+    ];
+    for (const [name, eye, target, up] of cases) {
+        for (const ArrayType of [Array, Float32Array]) {
+            it(name + " with " + ArrayType.name, function() {
+                const e = eye.slice(), t = target.slice(), u = up.slice();
+                const view = mat4.lookAt(new ArrayType(16), e, t, u);
+                const model = mat4.targetTo(new ArrayType(16), e, t, u);
+                expect(e).toBeEqualish(eye);
+                expect(t).toBeEqualish(target);
+                expect(u).toBeEqualish(up);
+                expect([mat4.determinant(view), mat4.determinant(model)]).toBeEqualish([1, 1]);
+                expect(mat4.multiply([], view, model)).toBeEqualish(mat4.create());
+                expect(vec3.transformMat4([], eye, view)).toBeEqualish([0, 0, 0]);
+                expect(vec3.transformMat4([], target, view)).toBeEqualish([0, 0, -vec3.distance(eye, target)]);
+            });
+        }
+    }
+    it("preserves the roll when the up vector is nearly but resolvably parallel", function() {
+        const eye = [0, 0, 0], target = [1, 3, 5], up = [1, 3, 5 + 1e-10];
+        const expectedRight = vec3.normalize([], [3, -1, 0]);
+        const model = mat4.targetTo([], eye, target, up);
+        expect(model.slice(0, 3)).toBeEqualish(expectedRight);
+    });
+
+    it("preserves the coincident-eye behavior", function() {
+        const eye = [1, 2, 3], up = [0, 1, 0];
+        expect(mat4.lookAt([], eye, eye, up)).toBeEqualish(mat4.create());
+        expect(mat4.targetTo([], eye, eye, up)).toBeEqualish([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 2, 3, 1]);
+    });
+});
