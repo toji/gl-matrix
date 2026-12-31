@@ -517,6 +517,17 @@ describe("quat", function() {
     });
 
     describe("getAngle", function() {
+        it("preserves small rotations in Float32 quaternions", function() {
+            let q = quat.setAxisAngle(new Float32Array(4), [1, 0, 0], 0.0001);
+            expect(quat.getAngle(quat.create(), q)).toBeEqualish(0.0001);
+        });
+
+        it("returns zero for equivalent Float32 rotations of either sign", function() {
+            let q = quat.setAxisAngle(new Float32Array(4), [0, 0, 1], Math.PI / 2);
+            expect(quat.getAngle(q, q)).toBeEqualish(0);
+            expect(quat.getAngle(q, quat.scale(out, q, -1))).toBeEqualish(0);
+        });
+
         describe("from itself", function() {
           beforeEach(function() {
               quat.normalize(quatA, quatA);
