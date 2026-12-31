@@ -94,9 +94,14 @@ export function getAxisAngle(out_axis, q) {
  * @return {Number}     Angle, in radians, between the two quaternions
  */
 export function getAngle(a, b) {
-  let dotproduct = dot(a, b);
+  // The vector part of conjugate(a) * b retains small rotations even when
+  // the scalar part rounds to 1. Use |w| for the shorter arc (q and -q).
+  let x = a[3] * b[0] - a[0] * b[3] + (a[2] * b[1] - a[1] * b[2]);
+  let y = a[3] * b[1] - a[1] * b[3] + (a[0] * b[2] - a[2] * b[0]);
+  let z = a[3] * b[2] - a[2] * b[3] + (a[1] * b[0] - a[0] * b[1]);
+  let w = dot(a, b);
 
-  return Math.acos(Math.min(Math.max(2 * dotproduct * dotproduct - 1, -1), 1));
+  return 2 * Math.atan2(Math.sqrt(x * x + y * y + z * z), Math.abs(w));
 }
 
 /**
