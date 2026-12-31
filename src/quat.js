@@ -71,9 +71,10 @@ export function setAxisAngle(out, axis, rad) {
  * @return {Number}     Angle, in radians, of the rotation
  */
 export function getAxisAngle(out_axis, q) {
-  let rad = Math.acos(Math.min(Math.max(q[3], -1), 1)) * 2.0;
-  let s = Math.sin(rad / 2.0);
-  if (s > glMatrix.EPSILON) {
+  // The vector part retains sin(angle / 2) even when Float32 rounds w to ±1.
+  let s = vec3.length(q);
+  let rad = Math.atan2(s, q[3]) * 2.0;
+  if (s > 0) {
     out_axis[0] = q[0] / s;
     out_axis[1] = q[1] / s;
     out_axis[2] = q[2] / s;

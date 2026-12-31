@@ -467,6 +467,27 @@ describe("quat", function() {
     });
 
     describe("getAxisAngle", function() {
+        it("should preserve a small rotation when Float32 rounds w to 1", function() {
+            let q = quat.setAxisAngle(quat.create(), [0, 1, 0], 0.0001);
+            expect(quat.getAxisAngle(vec, q)).toBeEqualish(0.0001);
+            expect(vec).toBeEqualish([0, 1, 0]);
+        });
+
+        it("should preserve a rotation just below a full turn when Float32 rounds w to -1", function() {
+            let angle = 2 * Math.PI - 0.0001;
+            let q = quat.setAxisAngle(quat.create(), [0, 0, 1], angle);
+            expect(quat.getAxisAngle(vec, q)).toBeEqualish(angle);
+            expect(vec).toBeEqualish([0, 0, 1]);
+        });
+
+        it("should return a unit axis when w is close to 1", function() {
+            for (let angle of [0.001, 1e-7]) {
+                let q = quat.setAxisAngle(quat.create(), [0.6, 0.8, 0], angle);
+                quat.getAxisAngle(vec, q);
+                expect(vec).toBeEqualish([0.6, 0.8, 0]);
+            }
+        });
+
         describe("for a quaternion representing no rotation", function() {
             beforeEach(function() { result = quat.setAxisAngle(out, [0, 1, 0], 0.0); deg90 = quat.getAxisAngle(vec, out); });
             it("should return a multiple of 2*PI as the angle component", function() { expect(deg90 % (Math.PI * 2.0)).toBeEqualish(0.0); });
