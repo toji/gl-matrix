@@ -607,7 +607,7 @@ export function scale(out, a, v) {
  * @param {ReadonlyMat4} a the matrix to rotate
  * @param {Number} rad the angle to rotate the matrix by
  * @param {ReadonlyVec3} axis the axis to rotate around
- * @returns {mat4} out
+ * @returns {mat4 | null} out, or null if the axis length is less than glMatrix.EPSILON
  */
 export function rotate(out, a, rad, axis) {
   let x = axis[0],
@@ -887,7 +887,7 @@ export function fromScaling(out, v) {
  * @param {mat4} out mat4 receiving operation result
  * @param {Number} rad the angle to rotate the matrix by
  * @param {ReadonlyVec3} axis the axis to rotate around
- * @returns {mat4} out
+ * @returns {mat4 | null} out, or null if the axis length is less than glMatrix.EPSILON
  */
 export function fromRotation(out, rad, axis) {
   let x = axis[0],

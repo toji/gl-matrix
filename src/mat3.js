@@ -579,7 +579,7 @@ export function fromQuat(out, q) {
  * @param {mat3} out mat3 receiving operation result
  * @param {ReadonlyMat4} a Mat4 to derive the normal matrix from
  *
- * @returns {mat3} out
+ * @returns {mat3 | null} out, or null if the source matrix is not invertible
  */
 export function normalFromMat4(out, a) {
   let a00 = a[0],
